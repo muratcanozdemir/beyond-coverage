@@ -9,8 +9,8 @@ which is where the next one starts.
 
 The experiments are shell scripts in
 [`lab/`](https://github.com/muratcanozdemir/beyond-coverage/tree/main/lab).
-Each one clones its project, so you need `git`, [`uv`](https://docs.astral.sh/uv/)
-and a network connection:
+Each one clones its project, so you need `git` and a network connection, and
+depending on the chapter [`uv`](https://docs.astral.sh/uv/), Go or Docker:
 
 ```sh
 lab/coverage.sh

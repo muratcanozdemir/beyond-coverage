@@ -1,0 +1,12 @@
+a change to                                      mode      of 76 tests
+README.md                                        none      0
+internal/provider/resource_user_token.go         selected  5
+internal/provider/resource_qualitygate.go        selected  8
+internal/provider/resource_group.go              selected  20
+internal/provider/common.go                      all       76
+internal/provider/a_new_file.go                  all       76
+go.mod                                           all       76
+
+The same rules applied to every commit in the history:
+  19 commits: 12 run every test, 0 some, 7 none
+  on average 48 of 76 tests a commit

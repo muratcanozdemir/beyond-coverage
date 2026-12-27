@@ -25,6 +25,10 @@
 - [Security: what if someone is trying?](security.md)
 - [Operational validation: does it work where it runs?](operational.md)
 
+# Put it together
+
+- [What to run when](schedule.md)
+
 ---
 
 [Licences](licenses.md)
