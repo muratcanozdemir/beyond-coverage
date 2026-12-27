@@ -23,6 +23,7 @@
 - [Contract: do both sides keep the agreement?](contract.md)
 - [Concurrency: what if two things happen at once?](concurrency.md)
 - [Security: what if someone is trying?](security.md)
+- [Operational validation: does it work where it runs?](operational.md)
 
 ---
 
