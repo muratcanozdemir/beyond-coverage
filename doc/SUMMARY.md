@@ -9,6 +9,7 @@
 # Decide what "correct" means
 
 - [Properties: what must always hold?](properties.md)
+- [Metamorphic relations: how should outputs relate?](metamorphic.md)
 
 ---
 
