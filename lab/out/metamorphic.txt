@@ -1,0 +1,10 @@
+planted bug                                shift  repeat  swap  unrelated  reorder  impostor
+no bug                                     holds  holds   holds holds      holds    holds
+events at one instant are not sorted       holds  holds   holds holds      breaks   holds
+an instant is tried only once through      holds  holds   holds holds      holds    holds
+an event on the watermark is applied early holds  holds   holds holds      holds    holds
+a repeat of an applied event is accepted   holds  holds   holds holds      holds    holds
+a late event is accepted after its time    holds  holds   holds holds      holds    holds
+a courier can go off shift with an order   holds  holds   holds holds      holds    holds
+anybody can move an order                  holds  holds   holds holds      holds    breaks
+a cancelled order stays with its courier   holds  holds   holds holds      holds    holds
