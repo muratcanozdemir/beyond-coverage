@@ -12,3 +12,6 @@ fetch() {
 	cd "$WORK/$3"
 	git checkout -q "$2"
 }
+
+# Hypothesis changes its settings when it sees CI; print the same everywhere.
+unset CI GITHUB_ACTIONS

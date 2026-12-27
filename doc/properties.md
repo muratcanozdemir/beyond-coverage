@@ -23,6 +23,8 @@ tests and the properties against each.
 {{#include ../lab/properties.sh}}
 ```
 
+The planted bugs:
+
 ```sh
 {{#include ../lab/shiftline_bugs.sh}}
 ```
@@ -31,7 +33,9 @@ tests and the properties against each.
 {{#include ../lab/out/properties.txt}}
 ```
 
-`fails` is the good answer in every row but the first: the tests noticed the bug.
+Under `examples`, `fails` is the good answer in every row but the first: the
+tests noticed the bug. A property draws different inputs each time, so the other
+two columns say in how many of ten seeded runs it noticed.
 
 ## Random inputs, mostly refused
 
@@ -47,14 +51,15 @@ lifecycles, with stray events mixed in:
 {{#include ../lab/lifecycle_test.py}}
 ```
 
-84% of those events are accepted, and one bug that nothing else found now fails:
-events at one instant applied in the order they arrived. It needs two events at
-the same instant that only make sense in one order, which uniform noise rarely
-produces.
+84% of those events are accepted, and a bug that nothing else found now fails
+some of the time: events at one instant applied in the order they arrived. It
+needs two events at the same instant that only make sense in one order, which
+uniform noise rarely produces. Four runs in ten is not a test to rely on, but it
+is a test that can find it.
 
-It is not simply better. Two bugs that the uniform streams caught get past the
-lifecycles. The generator decides which situations are reached, and a test
-suite can use both.
+It is not simply better. Two bugs that the uniform streams catch every time get
+past the lifecycles every time. The generator decides which situations are
+reached, and a test suite can use both.
 
 ## What it still misses
 
@@ -66,10 +71,13 @@ decides what is judged.
 "A late event is accepted after its time" passes everything. That check only
 matters after `settle()`, which the properties never call.
 
+A property test that passes once has passed for those inputs. Where a row reads
+4/10, a single run in CI would more often than not say all is well.
+
 A property also needs a rule that is true of *every* input, and those are not
 always easy to think of. The next chapter is about one place to find them.
 
 ## Change one thing
 
 Add a property to `lab/lifecycle_test.py`: every state change of an order was
-caused by an event from its own user, restaurant or courier. Which row changes?
+caused by an event from its own user, restaurant or courier. Which rows change?
