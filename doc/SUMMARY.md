@@ -20,6 +20,7 @@
 # What those six still miss
 
 - [Integration: does it work with the real thing?](integration.md)
+- [Contract: do both sides keep the agreement?](contract.md)
 
 ---
 
