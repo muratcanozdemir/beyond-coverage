@@ -13,7 +13,7 @@ and shows what it printed and what it still missed.
 
 ```sh
 make test       # Python 3.10 or newer, nothing else
-make outputs    # git, uv and a network connection
+make outputs    # git, uv, Go, Docker and a network connection
 make mutation   # half an hour or more, and its counts differ between runs
 make book       # preview it: mdBook
 ```

@@ -1,0 +1,8 @@
+planted bug                                          unit     real
+no bug                                               passes   passes
+the token is sent with the wrong scheme              fails    fails
+the server's error messages are dropped              fails    passes
+a 503 is not retried                                 fails    passes
+docs wrong: required name of a group to delete       passes   fails
+docs wrong: optional secret of a new webhook         passes   passes
+docs wrong: optional project of a webhook list       passes   passes
