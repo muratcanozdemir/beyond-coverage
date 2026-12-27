@@ -1,68 +1,39 @@
-package policy
+package gate
 
-// Play the attacker against gated's policy: describe a package as a scan would
-// report it, and see whether it gets in. No real package is involved.
+// Play the attacker against gated: put a file where a package manager would,
+// under a name of the attacker's choosing, and see whether it is ever judged.
+// The naming rules are gated's own, copied unchanged.
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
-	"strings"
 	"testing"
-
-	"github.com/muratcanozdemir/gated/internal/resolver"
-	"github.com/muratcanozdemir/gated/internal/scanner"
 )
 
+// judged follows what the daemon does with a new file, up to the point where
+// it would scan it.
+func judged(path, ecosystem string) string {
+	if ResolveInPlace(path, ecosystem) != nil {
+		return "scanned"
+	}
+	if IsDerived(path, ecosystem) || isMetadataFile(path) || !isArtifactFile(path) {
+		return "NOT SEEN"
+	}
+	if Resolve(path, ecosystem) == nil {
+		return "ALLOWED UNSCANNED"
+	}
+	return "scanned"
+}
+
 func TestBeyondCoverage(t *testing.T) {
-	engine, err := NewEngine(os.Getenv("POLICY_DIR"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := engine.ValidatePolicies(); err != nil {
-		t.Fatal(err)
-	}
-	mit := []string{"MIT"}
-	vulns := func(n int, severity string) (out []scanner.Vulnerability) {
-		for i := range n {
-			out = append(out, scanner.Vulnerability{ID: fmt.Sprintf("CVE-0000-%d", i), Severity: severity})
-		}
-		return out
-	}
-	for _, c := range []struct {
-		what, name string
-		licenses   []string
-		vulns      []scanner.Vulnerability
-		errors     []string
-	}{
-		{"a clean, popular package", "requests", mit, nil, nil},
-		{"a name on the blocklist", "colourama", mit, nil, nil},
-		{"one edit from a popular name", "reqeusts", mit, nil, nil},
-		{"two edits from a popular name", "reqeust", mit, nil, nil},
-		{"a popular name with a plausible prefix", "python-requests", mit, nil, nil},
-		{"no license", "leftpadder", nil, nil, nil},
-		{"one critical vulnerability", "leftpadder", mit, vulns(1, "critical"), nil},
-		{"15 medium vulnerabilities", "leftpadder", mit, vulns(15, "medium"), nil},
-		{"the vulnerability scanner failed", "leftpadder", mit, nil, []string{"grype: exit status 1"}},
-		{"new, unknown, and malicious inside", "leftpadder", mit, nil, nil},
+	for _, file := range []string{
+		"requests-2.32.0-py3-none-any.whl",
+		"requests-2.32.0.tar.gz",
+		"requests-2.32.0.zip",
+		"requests-2.32.0.tar.bz2",
+		"requests-2.32.0.tar.xz",
+		"requests.tar.gz",
+		".requests-2.32.0-py3-none-any.whl",
 	} {
-		input, err := json.Marshal(scanner.ScanResult{
-			Package:         &resolver.Package{Ecosystem: "pypi", Name: c.name, Version: "1.0.0"},
-			Licenses:        c.licenses,
-			Vulnerabilities: c.vulns,
-			Errors:          c.errors,
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		verdict, err := engine.Evaluate(input)
-		if err != nil {
-			t.Fatal(err)
-		}
-		answer := "ALLOWED"
-		if !verdict.Allowed {
-			answer = "denied: " + strings.SplitN(strings.SplitN(verdict.Reasons[0], ":", 2)[0], " CVE", 2)[0]
-		}
-		fmt.Printf("RESULT %-40s %-16s %s\n", c.what, c.name, answer)
+		fmt.Printf("RESULT %-36s %s\n", file, judged("/home/u/.cache/pip/"+file, "pypi"))
 	}
 }
