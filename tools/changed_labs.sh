@@ -8,10 +8,11 @@ if echo "$changed" | grep -qE '^lab/(common|check)\.sh$'; then
 	exit
 fi
 for name in $labs; do
-	# The script, its output, or a file that the script names.
+	# The script, its output, or a file or directory that the script names.
 	for file in $changed; do
 		base=${file##*/}
-		if [ "$base" = "$name.sh" ] || [ "$base" = "$name.txt" ] || grep -qF "$base" "lab/$name.sh"; then
+		if [ "$base" = "$name.sh" ] || [ "$base" = "$name.txt" ] || grep -qF "$base" "lab/$name.sh" ||
+			{ [ "${file%/*}" != lab ] && [ "${file%/*}" != lab/out ] && grep -qF "\$LAB/$(basename "${file%/*}")" "lab/$name.sh"; }; then
 			printf '%s ' "$name"
 			break
 		fi
