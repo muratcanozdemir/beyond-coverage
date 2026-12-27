@@ -1,0 +1,8 @@
+planted bug                                    one     all     race
+no bug                                         0/10    0/10    0/10
+push stores the top without comparing          0/10    10/10   10/10
+pop does not protect the node it reads         0/10    10/10   10/10
+pop reads the value after giving the node back 0/10    0/10    0/10
+the size is read, then written                 0/10    10/10   10/10
+enqueue links its node without comparing       0/10    10/10   10/10
+enqueue does not help a slow enqueuer          0/10    0/10    0/10
