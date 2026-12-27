@@ -17,6 +17,10 @@
 
 - [Fuzzing: which inputs break it?](fuzzing.md)
 
+# What those six still miss
+
+- [Integration: does it work with the real thing?](integration.md)
+
 ---
 
 [Licences](licenses.md)
