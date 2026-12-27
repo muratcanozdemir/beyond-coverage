@@ -1,0 +1,11 @@
+planted bug                                  tests   fuzzing   line seeds
+no bug, log parser                           passes  passes    passes
+no bug, job accounting parser                passes  passes    -
+a resubmission with no retry before it       fails   passes    passes
+an error on the last line of the log         passes  passes    passes
+a short accounting line                      passes  fails     -
+a job listed twice is counted twice          fails   fails     -
+cached tasks are not counted                 fails   passes    passes
+only the last rejection is kept              fails   passes    passes
+
+a resubmission with no retry, one seed added: fuzzing fails
