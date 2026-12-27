@@ -1,5 +1,5 @@
 # `make help` lists the targets.
-.PHONY: help test site book mutation outputs
+.PHONY: help test site book mutation concurrency outputs
 
 LABS = coverage properties metamorphic differential fuzzing integration contract
 
@@ -17,6 +17,9 @@ book: ## preview the book
 
 mutation: ## mutation testing: slow, and its counts differ between runs
 	sh lab/mutation.sh
+
+concurrency: ## concurrency bugs: the counts depend on the scheduler
+	sh lab/concurrency.sh
 
 outputs: ## run every experiment again and compare with the book
 	lab/check.sh $(LABS)

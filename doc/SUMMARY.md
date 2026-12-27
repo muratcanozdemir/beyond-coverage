@@ -21,6 +21,7 @@
 
 - [Integration: does it work with the real thing?](integration.md)
 - [Contract: do both sides keep the agreement?](contract.md)
+- [Concurrency: what if two things happen at once?](concurrency.md)
 
 ---
 
