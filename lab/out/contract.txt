@@ -1,0 +1,9 @@
+planted bug                                          direct   boto3
+no bug                                               passes   passes
+the error code travels in the wrong header           passes   fails
+not found is called something else                   fails    fails
+not found is answered with status 400                passes   fails
+a bucket reports its creation time under another name passes   fails
+the page token is capitalised                        passes   fails
+a distance is sent as a score                        fails    fails
+a slash in a resource name breaks tagging            passes   fails
