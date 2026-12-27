@@ -1,0 +1,23 @@
+morpha against                                        differ  smallest image that differs
+
+Dilation, 3x3 square
+scipy, defaults                                        0/500  
+scipy, outside is 0                                    0/500  
+scikit-image, defaults                                 0/500  
+
+Erosion, 3x3 square
+scipy, defaults                                        0/500  
+scipy, outside is 0                                  500/500  1x1
+scipy, outside is 255                                  0/500  
+
+An element that is not symmetric
+dilation: scipy, the same footprint                    0/500  
+erosion: scipy, the same footprint                     0/500  
+dilation: scipy, the mirrored footprint              493/500  2x1
+erosion: scipy, the mirrored footprint               493/500  2x1
+dilation: scipy, the same footprint, default border    0/500  
+erosion: scipy, the same footprint, default border     0/500  
+
+An element of two pixels: the centre and the one diagonally below
+dilation: scipy, outside is 0                          0/500  
+dilation: scipy, default border                      483/500  2x1

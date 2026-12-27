@@ -10,6 +10,7 @@
 
 - [Properties: what must always hold?](properties.md)
 - [Metamorphic relations: how should outputs relate?](metamorphic.md)
+- [Differential testing: do two implementations agree?](differential.md)
 
 ---
 
