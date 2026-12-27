@@ -61,7 +61,7 @@ building it.
 | Concurrency | seconds when it passes, a timeout per hang | every pull request, repeated runs on a schedule |
 | Integration | a server, minutes | pull requests for what changed, everything on main |
 | Mutation | half an hour or more | on a schedule, or on the files that changed |
-| Security of the gate | seconds | every change to the policy |
+| Security of the gate | seconds | every change to the gate |
 | Operational validation | a few jobs on the site | before a run, and after the site changes |
 
 The table is a starting point for these projects, not a rule. The questions
