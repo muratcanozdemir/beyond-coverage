@@ -1,0 +1,20 @@
+The policy as it ships:
+a clean, popular package                 requests         ALLOWED
+a name on the blocklist                  colourama        denied: blocklisted package
+one edit from a popular name             reqeusts         denied: potential typosquat
+two edits from a popular name            reqeust          ALLOWED
+a popular name with a plausible prefix   python-requests  ALLOWED
+no license                               leftpadder       denied: no license detected for leftpadder@1.0.0 — manual review required
+one critical vulnerability               leftpadder       denied: critical vulnerability
+15 medium vulnerabilities                leftpadder       ALLOWED
+the vulnerability scanner failed         leftpadder       ALLOWED
+new, unknown, and malicious inside       leftpadder       ALLOWED
+
+The same, with require_clean_scan turned on:
+the vulnerability scanner failed         leftpadder       denied: scan incomplete for leftpadder@1.0.0
+
+Where the daemon allows a package without asking the policy:
+"verdict still unavailable after wait, allowing"
+"unresolvable artifact, allowing"
+"scan failed, failing open"
+"policy eval failed, failing open"

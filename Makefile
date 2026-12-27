@@ -1,7 +1,7 @@
 # `make help` lists the targets.
 .PHONY: help test site book mutation concurrency outputs
 
-LABS = coverage properties metamorphic differential fuzzing integration contract
+LABS = coverage properties metamorphic differential fuzzing integration contract security
 
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
