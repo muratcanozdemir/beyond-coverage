@@ -1,0 +1,19 @@
+# `make help` lists the targets.
+.PHONY: help test site book outputs
+
+LABS = coverage
+
+help: ## list the targets
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
+
+test: ## includes, links and chapter shape
+	python3 -m unittest discover -t . -s tests
+
+site: ## build the book into book/
+	mdbook build
+
+book: ## preview the book
+	mdbook serve --open
+
+outputs: ## run every experiment again and compare with the book
+	lab/check.sh $(LABS)

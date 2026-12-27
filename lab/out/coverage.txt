@@ -1,0 +1,22 @@
+$ pytest
+Name                     Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------
+src/lattice/client.py      321      0    108      1    99%   539->602
+src/lattice/extract.py      56      0     14      1    99%   132->162
+--------------------------------------------------------------------
+TOTAL                      758      0    224      2    99%
+
+5 files skipped due to complete coverage.
+436 passed, 14 skipped
+
+$ python strip_asserts.py tests && pytest
+removed 463 assertions
+Name                     Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------
+src/lattice/client.py      321      0    108      1    99%   539->602
+src/lattice/extract.py      56      0     14      1    99%   132->162
+--------------------------------------------------------------------
+TOTAL                      758      0    224      2    99%
+
+5 files skipped due to complete coverage.
+436 passed, 14 skipped
