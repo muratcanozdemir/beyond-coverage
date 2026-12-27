@@ -1,0 +1,13 @@
+uniform random    13% of generated events accepted
+lifecycles        84% of generated events accepted
+
+planted bug                                examples  properties  lifecycles
+no bug                                     passes    passes      passes
+events at one instant are not sorted       passes    passes      fails
+an instant is tried only once through      fails     fails       passes
+an event on the watermark is applied early fails     passes      passes
+a repeat of an applied event is accepted   fails     passes      passes
+a late event is accepted after its time    passes    passes      passes
+a courier can go off shift with an order   fails     passes      passes
+anybody can move an order                  fails     passes      passes
+a cancelled order stays with its courier   fails     fails       passes

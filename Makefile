@@ -1,7 +1,7 @@
 # `make help` lists the targets.
 .PHONY: help test site book outputs
 
-LABS = coverage
+LABS = coverage properties
 
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
