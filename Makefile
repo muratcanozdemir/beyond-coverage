@@ -1,7 +1,7 @@
 # `make help` lists the targets.
 .PHONY: help test site book outputs
 
-LABS = coverage properties metamorphic
+LABS = coverage properties metamorphic differential
 
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
