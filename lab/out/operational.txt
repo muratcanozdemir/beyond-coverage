@@ -1,0 +1,26 @@
+nf-doctor's own tests, which pass or fail the same on any site:
+  ok github.com/muratcanozdemir/nf-doctor/internal/preflight
+
+As built
+  exit status 0
+
+The work directory is on the submit host's own disk
+  FAIL  probe produced no output; is the work directory shared with compute nodes? N
+  exit status 1
+
+TMPDIR names a directory the compute node does not have
+  OK    TMPDIR /local/tmp is writable
+  exit status 0
+
+A request for more time than the partition allows
+  FAIL  time 48:00:00 exceeds the partition limit 1:00:00
+  exit status 1
+
+A request for more CPUs than any node has
+  FAIL  scheduler rejects the request: allocation failure: Requested node configuration is not available
+  exit status 1
+
+The compute node is drained
+  FAIL  scheduler rejects the request: allocation failure: Requested node configuration is not available
+  SKIP  probe did not finish within 20s and was cancelled; compute node not checked; it was pending: Nodes required for job are DOWN, DRAINED or reserved for jobs in higher priority partitions
+  exit status 1
