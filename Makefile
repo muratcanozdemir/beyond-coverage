@@ -1,5 +1,5 @@
 # `make help` lists the targets.
-.PHONY: help test site book outputs
+.PHONY: help test site book mutation outputs
 
 LABS = coverage properties metamorphic differential
 
@@ -14,6 +14,9 @@ site: ## build the book into book/
 
 book: ## preview the book
 	mdbook serve --open
+
+mutation: ## mutation testing: slow, and its counts differ between runs
+	sh lab/mutation.sh
 
 outputs: ## run every experiment again and compare with the book
 	lab/check.sh $(LABS)

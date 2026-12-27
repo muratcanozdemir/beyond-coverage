@@ -1,0 +1,8 @@
+module               mutants  caught  survived  other
+lattice.client           648     579        57     12
+lattice.extract          138     124        14      0
+lattice.metrics           25      25         0      0
+lattice.polars_ext       351     313        38      0
+lattice.sim_join         423     387        36      0
+lattice.snapshot         179     170         9      0
+total                   1764    1598       154     12

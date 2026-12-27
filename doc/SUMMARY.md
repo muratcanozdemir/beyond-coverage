@@ -5,6 +5,7 @@
 # Grade the tests you have
 
 - [Coverage: did we run it?](coverage.md)
+- [Mutation: would we notice a defect?](mutation.md)
 
 # Decide what "correct" means
 
