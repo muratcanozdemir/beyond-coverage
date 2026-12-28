@@ -1,10 +1,46 @@
 # Properties: what must always hold?
 
+Two couriers accept the same food order in the same second. Who gets it should
+not depend on which message happened to arrive first. In
+[shiftline](https://github.com/muratcanozdemir/shiftline), remove the one line
+that sorts events of the same instant, and it does. The tests pass, and the
+line is [covered](introduction.md).
+
 **Question:** can the tests make up the inputs, and check something true of every
 one of them?
 
-A property-based test states a rule, and a library generates inputs trying to
-break it. When it does, it shrinks the input to a small one that still fails.
+## The test
+
+An example test states one input and one answer. A property states a rule, and
+a library generates inputs trying to break it, then shrinks what it finds. This
+is shiftline's rule that arrival order must not matter:
+
+```python
+@given(st.lists(events, max_size=40, unique=True), st.data())
+def test_arrival_order_within_lateness_does_not_matter(stream, data):
+    delayed = [
+        (e.at + timedelta(seconds=data.draw(st.integers(0, 10))), number, e)
+        for number, e in enumerate(stream)
+    ]
+    shuffled = [e for *_, e in sorted(delayed)]
+    in_order = sorted(stream, key=lambda e: e.at)
+    assert list(build(shuffled, LATENESS)) == list(build(in_order, LATENESS))
+```
+
+No expected output is written anywhere. The rule was right, and it still missed
+the bug in all ten runs, because of what `events` generates. That is the lesson
+below: the generator is part of the test.
+
+Once a property has shown where a bug can hide, pin it with an example that
+fails every time. shiftline now has one:
+
+```python
+@pytest.mark.parametrize("couriers", [("a", "b"), ("b", "a")])
+def test_events_at_one_instant_do_not_depend_on_arrival_order(couriers):
+    ...  # both couriers go online, one order is placed and accepted,
+         # and both take it at minute 3
+    assert engine.orders["o1"].courier_id == "a"
+```
 
 ## The experiment
 
@@ -19,10 +55,6 @@ users, restaurants and couriers. It has example tests, and two
 The script plants eight bugs in the engine, one at a time, and runs the example
 tests and the properties against each.
 
-```sh
-{{#include ../lab/properties.sh}}
-```
-
 The planted bugs:
 
 ```sh
@@ -31,6 +63,10 @@ The planted bugs:
 
 ```text
 {{#include ../lab/out/properties.txt}}
+```
+
+```sh
+{{#include ../lab/properties.sh}}
 ```
 
 Under `examples`, `fails` is the good answer in every row but the first: the
@@ -76,6 +112,9 @@ A property test that passes once has passed for those inputs. Where a row reads
 
 A property also needs a rule that is true of *every* input, and those are not
 always easy to think of. The next chapter is about one place to find them.
+
+shiftline has since gained tests for both of these. The table shows the commit
+before them.
 
 ## Change one thing
 
