@@ -69,6 +69,44 @@ them a redirect that turned a `POST` into an empty `GET` reported as success, an
 a password printed in an error. A fix is proposed in
 [a separate pull request](https://github.com/muratcanozdemir/sonarqube-go-client/pull/16).
 
+## A second suite: morpha
+
+[morpha](https://github.com/muratcanozdemir/morpha) is an image-processing
+library with 8,524 test cases, about as many lines of tests as of code. A suite
+that large ought to have plenty to cut.
+
+It was shortlisted by machine first: 4,000 planted faults, noting which tests
+noticed each. 468 of its 658 test functions noticed nothing that another did not.
+That is a list of what to read, not of what to delete. Most of them guard
+something of their own: agreement with SciPy or scikit-image, a definition from a
+paper, an edge of the input range.
+
+Eleven tests did repeat another, with the same behaviour and the same kind of
+expected value. The patch removes them, and no longer runs every algorithm on
+every input a third time only to check the type of the result.
+
+The patch is then judged by faults it never saw: a sample of other kinds of
+fault, fixed before the reading, and every fault of both kinds in the source
+files behind the removed tests.
+
+```text
+{{#include ../lab/out/reduction_morpha.txt}}
+```
+
+```sh
+{{#include ../lab/reduction_morpha.sh}}
+```
+
+Nothing was lost, and there was little to gain: the suite went from 8,524 cases
+to 8,217 and lost about 0.5% of its lines. In one run of each, on one machine, it
+took 40 s instead of 45 s. The patch is
+[a pull request to morpha](https://github.com/muratcanozdemir/morpha/pull/55).
+
+Two things to watch for. Some of morpha's test files share one random generator,
+so deleting a test changes the inputs of the tests after it: those files have to
+be judged again as a whole. And no fault was planted in morpha's Rust kernels, so
+this says nothing about the tests that compare them with the Python.
+
 ## What it still misses
 
 "Nothing was lost" means nothing among these faults. They are a sample, written

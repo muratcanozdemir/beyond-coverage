@@ -1,0 +1,349 @@
+diff --git a/tests/test_consistency.py b/tests/test_consistency.py
+index 249583f..84e183d 100644
+--- a/tests/test_consistency.py
++++ b/tests/test_consistency.py
+@@ -9,7 +9,6 @@ from morpha.algorithms.arithmetic.Maximum import Maximum
+ from morpha.algorithms.arithmetic.Minimum import Minimum
+ from morpha.algorithms.conversion.DistanceFromHSYColor import DistanceFromHSYColor
+ from morpha.algorithms.conversion.RGB2HSY import RGB2HSY
+-from morpha.algorithms.flatzones.angular.AngularQFZ import AngularQFZ
+ from morpha.algorithms.flatzones.color.ColorQFZRGBMarginalFromMarkers import (
+     ColorQFZRGBMarginalFromMarkers,
+ )
+@@ -76,11 +75,6 @@ def test_hsy_distance_weighs_hue_for_saturated_pixels():
+     assert DistanceFromHSYColor.invoke(image, 1.0, 0.0, 0.0).getDoubleArray()[0] < 0.01
+ 
+ 
+-def test_angular_zones_accept_the_ends_of_the_range():
+-    image = doubleImage([0.1, 0.1, 0.6])
+-    assert len(set(AngularQFZ.invoke(image, 0.0, 1.0).getIntArray())) == 2
+-
+-
+ def test_marker_mask_size_is_checked():
+     image = np.zeros((2, 3, 3), np.uint8)
+     with pytest.raises(GlobalException):
+diff --git a/tests/test_correctness.py b/tests/test_correctness.py
+index 4172a10..2941c15 100644
+--- a/tests/test_correctness.py
++++ b/tests/test_correctness.py
+@@ -112,35 +112,6 @@ def test_distance_transform_is_the_chessboard_distance():
+         assert got[y, x] == min(max(abs(y - v), abs(x - u)) for v, u in background)
+ 
+ 
+-def test_alpha_omega_zones_match_brute_force():
+-    f = RNG.integers(0, 6, (6, 6))
+-    alpha, omega = 2, 3
+-
+-    def component(p, a):
+-        seen, stack = {p}, [p]
+-        while stack:
+-            y, x = stack.pop()
+-            for v, u in product(
+-                range(max(y - 1, 0), min(y + 2, 6)), range(max(x - 1, 0), min(x + 2, 6))
+-            ):
+-                if (v, u) not in seen and abs(int(f[v, u]) - int(f[y, x])) <= a:
+-                    seen.add((v, u))
+-                    stack.append((v, u))
+-        return frozenset(seen)
+-
+-    def zone(p):
+-        for a in range(alpha, -1, -1):
+-            region = component(p, a)
+-            values = [f[q] for q in region]
+-            if max(values) - min(values) <= omega:
+-                return region
+-
+-    labels = GrayQFZ.invoke(byte_image(f), alpha, omega).getIntArray().reshape(6, 6)
+-    for p in product(range(6), repeat=2):
+-        same = {tuple(q) for q in np.argwhere(labels == labels[p])}
+-        assert same == zone(p)
+-
+-
+ def test_vector_max_tree_handles_many_levels():
+     # More distinct colours than Python's default recursion limit.
+     f = np.arange(48 * 48)
+diff --git a/tests/test_definitions_containers.py b/tests/test_definitions_containers.py
+index ead983f..471900b 100644
+--- a/tests/test_definitions_containers.py
++++ b/tests/test_definitions_containers.py
+@@ -178,7 +178,7 @@ def test_a_radius_below_one_is_one(build):
+ 
+ 
+ def test_disk_and_pixel_triplets():
+-    for r in (1, 2, 4):
++    for r in range(1, 13):
+         grid = product(range(-r, r + 1), repeat=2)
+         assert _offsets(FlatSE.disk(r)) == {(x, y) for x, y in grid if x * x + y * y <= r * r}
+         circle = _offsets(FlatSE.circle(r))
+diff --git a/tests/test_definitions_pointwise.py b/tests/test_definitions_pointwise.py
+index 6bbc286..6431525 100644
+--- a/tests/test_definitions_pointwise.py
++++ b/tests/test_definitions_pointwise.py
+@@ -140,7 +140,7 @@ def test_angle_to_colour_has_that_hue():
+     got = np.array([[colorsys.rgb_to_hsv(*p)[0] for p in row] for row in rgb])
+     # Angular2Color turns the wheel by a quarter; HSV and HSY hues differ by a few degrees.
+     difference = np.abs((got - (hues - 0.25)) % 1.0)
+-    assert np.minimum(difference, 1 - difference).max() < 0.04
++    assert np.minimum(difference, 1 - difference).max() < 0.03
+ 
+ 
+ def test_colour_distances():
+@@ -159,23 +159,9 @@ def test_colour_distances():
+ 
+ def test_hue_distance_is_circular():
+     hues = np.linspace(0.0, 1.0, 21).reshape(3, 7)
+-    expected = np.abs((hues - 0.9 + 0.5) % 1.0 - 0.5) * 2
+-    close(conversion.Hue2Distance.invoke(double_image(hues), 0.9), expected, 1e-9)
+-
+-
+-@pytest.mark.parametrize(
+-    "name, bins",
+-    [
+-        ("NonUniformHSY733", (7, 3, 3)),
+-        ("NonUniformHSY744", (7, 4, 4)),
+-        ("NonUniformHSY833", (8, 3, 3)),
+-    ],
+-)
+-def test_non_uniform_quantisation_fills_its_levels(name, bins):
+-    values = np.random.default_rng(3).integers(0, 256, (40, 40, 3))
+-    out = pixels(getattr(conversion, name).invoke(byte_image(values)))
+-    for channel, count in enumerate(bins):
+-        assert set(np.unique(out[..., channel])) == set(range(count))
++    for reference in (0.02, 0.5, 0.9, 0.97):
++        expected = np.abs((hues - reference + 0.5) % 1.0 - 0.5) * 2
++        close(conversion.Hue2Distance.invoke(double_image(hues), reference), expected, 1e-9)
+ 
+ 
+ def test_integer_images_round_trip_bytes():
+diff --git a/tests/test_every_algorithm.py b/tests/test_every_algorithm.py
+index 76a3f7d..2b7dfff 100644
+--- a/tests/test_every_algorithm.py
++++ b/tests/test_every_algorithm.py
+@@ -279,6 +279,23 @@ def snapshot(value):
+     return value if isinstance(value, (int, str, bool, type(None))) else type(value).__name__
+ 
+ 
++def check_type(algorithm: str, result) -> None:
++    """The package is typed: what ``invoke`` returns is what it says it returns."""
++    annotated = str(inspect.signature(ALGORITHMS[algorithm].invoke).return_annotation).strip("'")
++    if annotated == "AnyImage":
++        annotated = "Image"
++    elif not annotated.startswith("list"):
++        annotated = annotated.split(" | ")[0]  # images in, so not the array alternative
++    if annotated in ("float", "int", "bool"):
++        assert type(result).__name__ == annotated
++    elif annotated.startswith("list"):
++        assert type(result) is list
++        if annotated in ("list[float]", "list[int]"):
++            assert {type(v).__name__ for v in result} <= {annotated[5:-1]}
++    elif annotated.endswith("Image"):
++        assert isinstance(result, Image)
++
++
+ def run(algorithm: str, args: list):
+     with warnings.catch_warnings():
+         warnings.simplefilter("ignore")
+@@ -296,32 +313,12 @@ def test_algorithm(algorithm, kind):
+     first = run(algorithm, args)
+     assert snapshot(args) == before, "an argument was changed"
+     assert first is not None
++    if not (isinstance(first, str) and first.startswith("raised: ")):
++        check_type(algorithm, first)
+     if not algorithm.startswith("noise."):
+         assert snapshot(run(algorithm, arguments(algorithm, INPUTS[kind]))) == snapshot(first)
+ 
+ 
+-@pytest.mark.parametrize("algorithm", ALGORITHMS)
+-def test_result_has_the_annotated_type(algorithm):
+-    """The package is typed: what ``invoke`` returns is what it says it returns."""
+-    annotated = str(inspect.signature(ALGORITHMS[algorithm].invoke).return_annotation).strip("'")
+-    if annotated == "AnyImage":
+-        annotated = "Image"
+-    elif not annotated.startswith("list"):
+-        annotated = annotated.split(" | ")[0]  # images in, so not the array alternative
+-    for make in INPUTS.values():
+-        result = run(algorithm, arguments(algorithm, make))
+-        if isinstance(result, str) and result.startswith("raised: "):
+-            continue
+-        if annotated in ("float", "int", "bool"):
+-            assert type(result).__name__ == annotated
+-        elif annotated.startswith("list"):
+-            assert type(result) is list
+-            if annotated in ("list[float]", "list[int]"):
+-                assert {type(v).__name__ for v in result} <= {annotated[5:-1]}
+-        elif annotated.endswith("Image"):
+-            assert isinstance(result, Image)
+-
+-
+ def parameters(kind: str) -> list:
+     """``(algorithm, position, name)`` for every argument annotated ``kind``."""
+     return [
+diff --git a/tests/test_ground_truth_features.py b/tests/test_ground_truth_features.py
+index 6185301..2531f0f 100644
+--- a/tests/test_ground_truth_features.py
++++ b/tests/test_ground_truth_features.py
+@@ -34,7 +34,6 @@ from morpha.algorithms.plants import (
+ )
+ from morpha.algorithms.saliency.SaliencyMap import SaliencyMap
+ from morpha.algorithms.segmentation.MergeSingletons import MergeSingletons
+-from morpha.algorithms.segmentation.Seg2Image import Seg2Image
+ from morpha.algorithms.shape.AngleCodeHistogram import AngleCodeHistogram
+ from morpha.algorithms.shape.DFTZernikeMoments import DFTZernikeMoments
+ from morpha.algorithms.shape.DominantPointsDetection import DominantPointsDetection
+@@ -262,18 +261,6 @@ def test_singletons_take_the_label_of_the_closest_colour():
+     assert np.array_equal(ints(MergeSingletons.invoke(image, byte_image(rgb))), want)
+ 
+ 
+-def test_berkeley_segmentation_files(tmp_path):
+-    want = ndi.zoom(RNG.integers(0, 4, (3, 4)), 3, order=0)
+-    runs = []
+-    for row, line in enumerate(want):
+-        starts = np.flatnonzero(np.diff(line, prepend=-1))
+-        for first, after in zip(starts, [*starts[1:], line.size]):
+-            runs.append(f"{line[first]} {row} {first} {after - 1}")
+-    path = tmp_path / "a.seg"
+-    path.write_text(f"width {want.shape[1]}\nheight {want.shape[0]}\ndata\n" + "\n".join(runs))
+-    assert np.array_equal(ints(Seg2Image.invoke(str(path))), want)
+-
+-
+ @pytest.mark.parametrize("bins", [2, 4, 8])
+ def test_contour_angles_are_a_numpy_histogram(bins):
+     f = np.zeros((12, 12), dtype=bool)
+diff --git a/tests/test_ground_truth_numpy.py b/tests/test_ground_truth_numpy.py
+index fa4f4fb..672f505 100644
+--- a/tests/test_ground_truth_numpy.py
++++ b/tests/test_ground_truth_numpy.py
+@@ -48,22 +48,6 @@ def label_image(values: np.ndarray) -> IntegerImage:
+     return image
+ 
+ 
+-@pytest.mark.parametrize(
+-    "op,function",
+-    [
+-        (arithmetic.Addition, lambda a, b: np.clip(a + b, 0, 1)),
+-        (arithmetic.Subtraction, lambda a, b: np.clip(a - b, 0, 1)),
+-        (arithmetic.Multiplication, lambda a, b: np.clip(a * b, 0, 1)),
+-        (arithmetic.AbsSubtraction, lambda a, b: np.abs(a - b)),
+-        (arithmetic.Average, lambda a, b: (a + b) / 2),
+-        (arithmetic.Maximum, np.maximum),
+-        (arithmetic.Minimum, np.minimum),
+-    ],
+-)
+-def test_binary_arithmetic(op, function):
+-    close(doubles(op.invoke(double_image(A), double_image(B))), function(A, B))
+-
+-
+ def test_unary_arithmetic_and_point_operators():
+     image = double_image(A)
+     close(doubles(arithmetic.Absolute.invoke(double_image(A - 0.5))), np.abs(A - 0.5))
+@@ -213,21 +197,6 @@ def test_non_uniform_hsy_quantisation(op, hue_edges, width):
+     assert np.array_equal(pixels(op.invoke(byte_image(hsy))), want)
+ 
+ 
+-def test_circular_distances():
+-    hue = RNG.random((7, 8))
+-    for reference_hue in (0.02, 0.5, 0.97):
+-        turn = np.angle(np.exp(2j * np.pi * (hue - reference_hue))) / (2 * np.pi)
+-        got = doubles(conversion.Hue2Distance.invoke(double_image(hue), reference_hue))
+-        close(got, 2 * np.abs(turn))
+-
+-
+-def test_colour_distance():
+-    f = RGB / 255
+-    want = np.linalg.norm(f - [0.2, 0.4, 0.6], axis=-1) / np.sqrt(3)
+-    got = conversion.EuclideanDistanceFromRGBColor.invoke(byte_image(RGB), 0.2, 0.4, 0.6, False)
+-    close(doubles(got), want)
+-
+-
+ def test_mean_hue_and_value_per_region():
+     stats = reference("scipy.stats")
+     ndi = reference("scipy.ndimage")
+diff --git a/tests/test_ground_truth_papers.py b/tests/test_ground_truth_papers.py
+index de3f9a1..b3fffcf 100644
+--- a/tests/test_ground_truth_papers.py
++++ b/tests/test_ground_truth_papers.py
+@@ -249,16 +249,6 @@ def test_a_flat_image_has_its_second_largest_change_at_the_second_radius(size):
+     assert got[2 * size : 6 * size] == (first + second) * 2
+ 
+ 
+-def test_point_triplets_are_four_per_pixel_of_radius():
+-    # Aptoula (2012), section 3.2 and figure 8.
+-    for radius in range(1, 13):
+-        triplets = FlatSE.pointCouples(radius)
+-        assert len(triplets) == 4 * radius
+-        for triplet in triplets:
+-            offsets = {(p.x, p.y) for p in triplet.getCoords()}
+-            assert len(offsets) == 3 and offsets == {(-x, -y) for x, y in offsets}
+-
+-
+ def test_covariance_does_not_change_when_the_image_turns():
+     # Without ties between orientations the angle would be invariant too; it has them.
+     size = 7
+diff --git a/tests/test_ground_truth_remaining.py b/tests/test_ground_truth_remaining.py
+index cb78a56..730b61b 100644
+--- a/tests/test_ground_truth_remaining.py
++++ b/tests/test_ground_truth_remaining.py
+@@ -10,7 +10,6 @@ from _images import byte_image, double_image, doubles, mask_image, pixels
+ from morpha import Point
+ from morpha.algorithms import conversion, texture
+ from morpha.algorithms.mm import multi
+-from morpha.algorithms.io.LoadRAW import LoadRAW
+ from morpha.algorithms.mm.gray.connected import attribute as attributes
+ from morpha.algorithms.mm.multi.connected.attribute.MultiSdev import MultiSdev
+ from morpha.algorithms.mm.gray.floating.FloatingCovariance import FloatingCovariance
+@@ -54,15 +53,6 @@ def closing(f, fp):
+ # -- colour -------------------------------------------------------------------
+ 
+ 
+-def test_angle_as_hue():
+-    skcolor = reference("skimage.color")
+-    f = RNG.random((5, 6))
+-    rgb = pixels(conversion.Angular2Color.invoke(double_image(f))) / 255
+-    # A quarter turn back, at fixed saturation and luma; HSY and HSV hues differ a little.
+-    turn = np.angle(np.exp(2j * np.pi * (skcolor.rgb2hsv(rgb)[..., 0] - (f - 0.25))))
+-    assert np.abs(turn).max() < 2 * np.pi * 0.03
+-
+-
+ def test_lab_distance_from_a_colour():
+     skcolor = reference("skimage.color")
+     rgb = (0.8, 0.4, 0.2)
+@@ -251,13 +241,6 @@ def test_convex_perimeter_ratio_of_a_rectangle_is_one():
+     assert got == pytest.approx(boundary(hull) / boundary(mask), rel=0.05)
+ 
+ 
+-def test_raw_text_matches_numpy(tmp_path):
+-    f = RNG.integers(0, 256, (6, 7))
+-    path = tmp_path / "raw.txt"
+-    np.savetxt(path, f, fmt="%d", delimiter=",")
+-    assert np.array_equal(pixels(LoadRAW.invoke(str(path))), f)
+-
+-
+ def test_saturation_weighted_gradient_takes_the_neighbours_the_erosion_takes():
+     # One saturated pixel of another hue, and a structuring element that only looks east.
+     hsy = np.zeros((5, 5, 3))
+diff --git a/tests/test_ground_truth_skimage.py b/tests/test_ground_truth_skimage.py
+index c9a4b0b..07cd8a7 100644
+--- a/tests/test_ground_truth_skimage.py
++++ b/tests/test_ground_truth_skimage.py
+@@ -55,7 +55,6 @@ from morpha.algorithms.mm.gray import (
+     GErosion,
+     GGradient,
+     GOpening,
+-    GRankFilter,
+     GTopHat,
+ )
+ from morpha.algorithms.mm.gray.connected.GAreaClosing import GAreaClosing
+@@ -178,13 +177,6 @@ def test_binary_morphology(se):
+         assert np.array_equal(bools(op.invoke(img, se)), expected), op.__name__
+ 
+ 
+-@pytest.mark.parametrize("rank", [0, 3, 8])
+-def test_rank_filter(rank):
+-    f = grey()
+-    got = pixels(GRankFilter.invoke(byte_image(f), FlatSE.square(3), rank))
+-    assert np.array_equal(got, ndi.rank_filter(f, rank, size=3, mode="nearest"))
+-
+-
+ @pytest.mark.parametrize("se,fp", [(FlatSE.square(3), SQUARE), (FlatSE.cross(3), CROSS)])
+ def test_reconstruction(se, fp):
+     mask = smooth()
