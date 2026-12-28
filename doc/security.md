@@ -1,72 +1,98 @@
-# Security: what if someone is trying?
+# Security: the package the gate never looked at
+
+[gated](https://github.com/muratcanozdemir/gated) is a package gate. It watches
+the directories that package managers download into, scans what appears there,
+and removes what its policy denies. A known-vulnerable package published as
+`something-1.0.tar.gz` was scanned and judged.
+
+A file named `something-1.0.tar.xz` in the same directory was not. Nothing was
+denied and nothing was logged: the gate never looked at it. `pip` installs
+either format.
+
+The policy was not wrong, and it had tests. It was never asked.
 
 **Question:** what gets through when the input is chosen by an opponent?
 
-The earlier chapters look for mistakes. An attacker does not make mistakes at
-random: they read the code and go where it does not look.
+## Who chooses the input
 
-## The experiment
+The person writing a feature picks inputs that the feature is for. `.tar.gz` is
+what nearly every Python source package uses, so it is what gets written and
+what gets tested.
 
-[gated](https://github.com/muratcanozdemir/gated) watches the directories
-package managers download into, scans what appears there, and removes what its
-policy denies. It has tests that say its rules deny what they should. The
-attacker's question comes before any rule: what can I send that is never put to
-them?
+An attacker is not limited to what is usual. They choose from everything the
+*other* program will accept, and here that program is `pip`: it decides what
+gets installed. So the test should not ask "does the gate handle our formats?"
+It should ask "does the gate handle every format the installer does?", and take
+the list from the installer.
 
-A file is judged only if the daemon notices it and can tell which package it is,
-and it decides both from the file's name. The script copies gated's naming rules
-into an empty module and hands them names. No package, malicious or otherwise,
-is involved, and nothing third-party is built.
-
-```sh
-{{#include ../lab/security.sh}}
-```
+## The test
 
 ```go
 {{#include ../lab/security_test.go}}
 ```
 
+Three things make it a security test and not one more unit test:
+
+- **The list is the other side's.** It is copied from `pip`, not from gated. A
+  list built from gated's own code can only agree with that code.
+- **It asks about the outcome.** A file has to be looked at *and* named, or it
+  is never scanned. Checking only one of the two would pass a `.zip`, which was
+  noticed, could not be named, and was allowed.
+- **It needs no malicious package.** Only file names go in. It runs in
+  milliseconds.
+
+## The experiment
+
+The same test against gated at three points in its history:
+
 ```text
 {{#include ../lab/out/security.txt}}
 ```
 
-## Before the policy
+```sh
+{{#include ../lab/security.sh}}
+```
 
-pip accepts source distributions as `.tar.gz`, `.zip`, `.tar.bz2` and `.tar.xz`.
-One of the four is scanned. A `.zip` is noticed, cannot be named, and is allowed.
-The other two are not on the list of file types to look at.
+## The fix that was not enough
 
-Whether a given install leaves such a file under such a name depends on the
-package manager and its cache layout, which this script does not exercise. What
-it shows is that the gate's answer depends on a name, and whoever publishes a
-package chooses its format.
+The middle block is the part to remember. The first fix
+([#43](https://github.com/muratcanozdemir/gated/pull/43)) added the formats its
+author could think of, with tests for each. The tests passed. `pip` accepts five
+more.
 
-No test of the rules finds this. Every rule can be right and never be asked.
+That fix had the same flaw as the code it repaired: both lists came from
+someone's memory. Only copying `pip`'s list exposed it, and
+[#45](https://github.com/muratcanozdemir/gated/pull/45) follows it.
+
+It is still a copy. A new `pip` release can add a format, and this test will go
+on passing until someone compares the two again.
 
 ## When the check itself fails
 
-The daemon allows a package in four more places, listed at the end of the
-output: when it cannot tell what the file is, when the scan fails, when the
-policy cannot be evaluated, and when a verdict does not arrive in time. That
-keeps builds working when something is broken. It also means that an attacker
-who can make a scan fail does not need to get past the policy.
+The second half of the output is a different hole with the same cause. The
+daemon allows a package when it cannot tell what the file is, when the scan
+fails, when the policy cannot be evaluated, and when a verdict does not arrive
+in time.
 
-Running a scanner and testing the gate are different activities. The scanner
-asks whether this package is known to be bad. The test above asks whether the
-gate holds.
+That is a choice: a broken scanner does not stop every build. It also means that
+whoever can make a scan fail does not need to get past the policy. A test cannot
+say whether the trade is right. It can make sure it was made on purpose.
 
 ## What it cost
 
-Little: a table of hostile names runs in seconds. Choosing them takes reading
-the code as someone who wants to get around it.
+One short test, and the time to read `pip`'s source. The expensive part is the
+idea: looking at your own program as someone who wants to get around it.
 
 ## What it still misses
 
-Only the attacks somebody thought of. This one says nothing about the policy's
-own rules, or about the gate's other edges: the race between unpacking and
-removal, a cache it does not watch, a build script that has already run.
+The test judges names. It does not install anything, so it does not show that a
+given file reaches a watched directory under that name; that depends on the
+package manager and its cache. `pip` also recognises some archives by their
+content, which no list of names covers. And it says nothing about the gate's
+other edges: the moment between unpacking and removal, a cache nobody watches, a
+build script that has already run.
 
 ## Change one thing
 
-Add `.bz2` and `.xz` to the list in `isArtifactFile`, in your copy. Do the two
-rows become `scanned`, or something else?
+Add `".egg"` to the list: gated looks at such files. Before running it, decide
+whether the test will pass, and then whether `pip` belongs in the answer.

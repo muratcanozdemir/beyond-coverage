@@ -1,39 +1,29 @@
-package gate
-
-// Play the attacker against gated: put a file where a package manager would,
-// under a name of the attacker's choosing, and see whether it is ever judged.
-// The naming rules are gated's own, copied unchanged.
+package watcher
 
 import (
-	"fmt"
 	"testing"
+
+	"github.com/muratcanozdemir/gated/internal/resolver"
 )
 
-// judged follows what the daemon does with a new file, up to the point where
-// it would scan it.
-func judged(path, ecosystem string) string {
-	if ResolveInPlace(path, ecosystem) != nil {
-		return "scanned"
-	}
-	if IsDerived(path, ecosystem) || isMetadataFile(path) || !isArtifactFile(path) {
-		return "NOT SEEN"
-	}
-	if Resolve(path, ecosystem) == nil {
-		return "ALLOWED UNSCANNED"
-	}
-	return "scanned"
+// What pip will install: ARCHIVE_EXTENSIONS in pip 26.2.1,
+// pip/_internal/utils/filetypes.py. An attacker picks from this list.
+var pipInstalls = []string{
+	".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz",
+	".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma",
 }
 
-func TestBeyondCoverage(t *testing.T) {
-	for _, file := range []string{
-		"requests-2.32.0-py3-none-any.whl",
-		"requests-2.32.0.tar.gz",
-		"requests-2.32.0.zip",
-		"requests-2.32.0.tar.bz2",
-		"requests-2.32.0.tar.xz",
-		"requests.tar.gz",
-		".requests-2.32.0-py3-none-any.whl",
-	} {
-		fmt.Printf("RESULT %-36s %s\n", file, judged("/home/u/.cache/pip/"+file, "pypi"))
+func TestEveryFormatPipInstallsIsJudged(t *testing.T) {
+	for _, ext := range pipInstalls {
+		path := "/cache/requests-2.32.0" + ext
+		if ext == ".whl" {
+			path = "/cache/requests-2.32.0-py3-none-any.whl"
+		}
+		switch {
+		case isMetadataFile(path) || !isArtifactFile(path):
+			t.Errorf("%-10s never looked at", ext)
+		case resolver.Resolve(path, "pypi") == nil:
+			t.Errorf("%-10s allowed without a scan: no package name", ext)
+		}
 	}
 }
