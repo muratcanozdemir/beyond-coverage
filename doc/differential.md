@@ -1,9 +1,27 @@
 # Differential testing: do two implementations agree?
 
+Two image libraries give the same dilation on 500 random images out of 500.
+They do not compute the same thing. Change the shape of the neighbourhood and
+they disagree on 483 of them: they treat the edge of the image differently, and
+the usual square shape hides it.
+
 **Question:** is there a second program that should give the same answer?
 
-A differential test feeds both the same input and compares. The other program is
-the oracle, so no expected values are written by hand.
+## The test
+
+Give both the same input and compare. The other program is the oracle, so no
+expected values are written by hand:
+
+```python
+for f in images():          # random, small, any shape
+    if not np.array_equal(morpha(operator, f, element(footprint)), reference(f)):
+        wrong += 1
+        smallest = min_by_size(smallest, f)   # keep the easiest case to read
+```
+
+Two details do the work. The images are tiny, so most pixels are at an edge,
+where implementations differ. And the smallest disagreement is kept, because a
+2 by 1 image can be checked by hand.
 
 ## The experiment
 
@@ -13,16 +31,16 @@ operators, and morpha's tests already compare against them. The script compares
 dilation and erosion on 500 random images of up to 9 by 9 pixels, small enough
 that most pixels are near a border. It runs morpha's pure-Python operators.
 
-```sh
-{{#include ../lab/differential.sh}}
-```
-
 ```python
 {{#include ../lab/differential.py}}
 ```
 
 ```text
 {{#include ../lab/out/differential.txt}}
+```
+
+```sh
+{{#include ../lab/differential.sh}}
 ```
 
 ## A disagreement is a question
