@@ -1,10 +1,31 @@
 # Metamorphic relations: how should outputs relate?
 
+Someone who is not a restaurant's owner accepts its order. What should the
+output be? Working out every segment of every courier and order by hand is not
+something anyone will do for a random stream. But one thing is certain: it
+should be **the same as if the stranger had said nothing**.
+
 **Question:** if the right answer for an input is unknown, what is still known
 about the answers to two related inputs?
 
-A metamorphic test runs the program twice and compares. Nobody has to say what
-either result should be.
+## The test
+
+Run the program twice, on an input and on a changed copy, and compare:
+
+```python
+@given(streams, st.data())
+def test_order_within_an_instant_does_not_matter(stream, data):
+    assert run(data.draw(st.permutations(stream))) == run(stream)
+```
+
+```python
+    fake = replace(real, kind=kind, actor_id="impostor")
+    assert run([*stream, fake]) == run(stream)
+```
+
+Each is one line of judgement. The work is in choosing the change: it has to be
+one whose effect you know exactly, and one that a plausible mistake would
+betray.
 
 ## The experiment
 
