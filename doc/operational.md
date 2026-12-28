@@ -1,11 +1,28 @@
 # Operational validation: does it work where it runs?
 
+A pipeline's work directory is on the submit host's own disk. The code is
+correct, every test passes, and every job will fail, because the compute nodes
+cannot see that directory. From the submit host it looks perfectly fine.
+
 **Question:** is the place the code will run in the place the code assumes?
 
-Every test so far judged code. Code that passes them all still fails on a site
-where a directory is not shared or a limit is lower than the request. Those are
-not bugs, and no test of the code can find them. The thing under test is now the
-environment.
+## The test
+
+Ask from where the work will happen. nf-doctor's `preflight` sends a short job
+to a compute node, and the job looks around:
+
+```sh
+check_dir() {
+  if [ ! -d "$2" ]; then echo "FAIL|$1 $2 does not exist on this node"
+  elif f=$(mktemp "$2/.nfd.XXXXXX" 2>/dev/null); then rm -f "$f"; echo "OK|$1 $2 is writable"
+  else echo "FAIL|$1 $2 is not writable"; fi
+}
+check_dir "work directory" "$1"
+check_dir "TMPDIR" "${TMPDIR:-/tmp}"
+```
+
+It writes a file instead of reading permissions, because the only answer that
+counts is whether writing works, there, as that user.
 
 ## The experiment
 
@@ -18,14 +35,14 @@ a real site.
 The script builds a cluster of two containers, a submit host and a compute node
 with one shared volume, then breaks the site in one way after another.
 
-```sh
-{{#include ../lab/operational.sh}}
-```
-
 The site itself is small:
 
 ```text
 {{#include ../lab/slurm/slurm.conf}}
+```
+
+```sh
+{{#include ../lab/operational.sh}}
 ```
 
 ```text
