@@ -1,10 +1,32 @@
 # Fuzzing: which inputs break it?
 
+Slurm's accounting output has thirteen fields. Feed
+[nf-doctor](https://github.com/muratcanozdemir/nf-doctor) a line with ten, with
+its length check loosened, and it crashes. Every test passes and the check is
+[covered](introduction.md): all the test data is well formed.
+
 **Question:** what input would nobody think to write down, or dare to?
 
+## The test
+
 A fuzzer starts from seed inputs, changes them at random, and keeps the ones
-that reach new code. It looks for crashes, or for whatever else the test
-function calls wrong.
+that reach new code. You write what must hold for *any* input:
+
+```go
+f.Fuzz(func(t *testing.T, out string) {
+	seen := map[string]bool{}
+	rows := siteRows(out, seen)          // must not panic
+	ids := map[string]bool{}
+	for _, r := range rows {
+		if ids[r.j.id] || !seen[r.j.id] {
+			t.Fatalf("job %q twice, or not marked seen", r.j.id)
+		}
+		ids[r.j.id] = true
+	}
+})
+```
+
+Run it with `go test -fuzz FuzzSiteRows`. It needs no dependency beyond Go.
 
 ## The experiment
 
@@ -15,16 +37,16 @@ bugs in the two parsers and runs the ordinary tests, then the fuzz target for a
 minute. `line seeds` is the same log check, seeded with the single lines of the
 test logs instead of whole files.
 
-```sh
-{{#include ../lab/fuzzing.sh}}
-```
-
 ```go
 {{#include ../lab/lines_fuzz_test.go}}
 ```
 
 ```text
 {{#include ../lab/out/fuzzing.txt}}
+```
+
+```sh
+{{#include ../lab/fuzzing.sh}}
 ```
 
 ## The oracle decides what a failure is
@@ -57,6 +79,9 @@ an error from the launcher on the very last line of a log.
 
 All six techniques so far ran one program in one process. None has met the thing
 the program talks to.
+
+nf-doctor has since gained seeds for those lines and a test for the last-line
+error. The table shows the commit before them.
 
 ## Change one thing
 
