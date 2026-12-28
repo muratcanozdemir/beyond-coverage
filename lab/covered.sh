@@ -65,7 +65,7 @@ go_case 'nf-doctor: a short accounting line crashes it' \
 	internal/explain/site.go 'len(f) < 9' ./internal/explain '^Test'
 
 fetch data_structures bae8f35986b10bfc330a399397b5499789b4f552 covered-data_structures
-cd capstone
+cd capstone || exit 1
 python3 "$LAB/plant.py" lockfree/stack.go 'if h.s.top.CompareAndSwap(top, n) {' 'if h.s.top.Store(n); true {'
 go_case 'lockfree stack: two pushes can lose one' \
 	lockfree/stack.go 'if h.s.top.Store(n); true {' ./lockfree \
