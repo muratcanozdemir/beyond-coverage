@@ -66,7 +66,7 @@ for success. Removing tests was never going to be this suite's problem.
 
 Reading the code for this turned up defects that no planted fault stood for, among
 them a redirect that turned a `POST` into an empty `GET` reported as success, and
-a password printed in an error. A fix is proposed in
+a password printed in an error. They were fixed in
 [a separate pull request](https://github.com/muratcanozdemir/sonarqube-go-client/pull/16).
 
 ## A second suite: morpha

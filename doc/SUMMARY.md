@@ -18,7 +18,7 @@
 
 - [Fuzzing: which inputs break it?](fuzzing.md)
 
-# What those six still miss
+# What running one program alone misses
 
 - [Integration: does it work with the real thing?](integration.md)
 - [Contract: do both sides keep the agreement?](contract.md)
