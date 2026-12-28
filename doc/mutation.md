@@ -1,22 +1,40 @@
 # Mutation: would we notice a defect?
 
+A caller asks [lattice](coverage.md) to embed a column with a particular model.
+Change one token and the library drops that choice, sending no model of the
+caller's choosing to the server. Every test passes. The line is
+[covered](introduction.md).
+
 **Question:** if the program were wrong, would a test fail?
+
+## The test
 
 A mutation tool makes one small change to the program, a *mutant*, and runs the
 tests that reach it. A test failing *kills* the mutant. One that *survives* is a
-change in the program that nothing objected to.
+change that nothing objected to, and it tells you which assertion to write. For
+the dropped model, it is this one, now in lattice's
+`tests/test_mutation_gaps.py`:
+
+```python
+    semantic_embed(frame, model="embedder", dimensions=1, ...)
+    payloads = _sent(route)   # what actually went to the server
+    assert {(p["model"], p["dimensions"]) for p in payloads} == {("embedder", 1)}
+```
+
+It does not ask whether the call succeeded. It asks what arrived at the other
+end.
 
 ## The experiment
 
 The subject is [lattice](coverage.md) again, at the same commit, with 99% branch
 coverage. The tool is [mutmut](https://mutmut.readthedocs.io/).
 
-```sh
-{{#include ../lab/mutation.sh}}
-```
-
 ```text
 {{#include ../lab/out/mutation.txt}}
+```
+
+```sh
+{{#include ../lab/mutation.sh}}
 ```
 
 1764 mutants, and 154 of them survived, in a library whose tests leave two
