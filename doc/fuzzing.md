@@ -77,7 +77,7 @@ A fuzz run that finds nothing has found nothing in the time it had. The rows tha
 read `passes` are not proofs, and one of them is a crash that no test here finds:
 an error from the launcher on the very last line of a log.
 
-All six techniques so far ran one program in one process. None has met the thing
+Every experiment so far ran one program in one process. None has met the thing
 the program talks to.
 
 nf-doctor has since gained seeds for those lines and a test for the last-line

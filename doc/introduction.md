@@ -20,6 +20,9 @@ This book is about testing *more*, in the sense of testing differently: other
 inputs, other judges, other places. Coverage tells you what you have not tried
 at all. It cannot tell you that what you tried was enough.
 
+More tests are not always better tests, so [one chapter](reduction.md) asks
+what can be deleted without the suite noticing less.
+
 The table comes from
 [`lab/covered.sh`](https://github.com/muratcanozdemir/beyond-coverage/blob/main/lab/covered.sh).
 Six of its bugs were planted, to have a known answer to test a technique
