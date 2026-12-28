@@ -1,10 +1,35 @@
 # Integration: does it work with the real thing?
 
+A client creates a webhook and gives it a secret. The client sends the secret
+under the wrong name. The server ignores what it does not know, answers with
+success, and creates a webhook that signs nothing. The unit tests pass, the
+call is [covered](introduction.md), and so did the integration test.
+
 **Question:** do the assumptions in the tests hold for the system on the other
 side?
 
-A unit test replaces that system with a stand-in. An integration test uses the
-real one, and finds the places where the stand-in was wrong.
+## The test
+
+A unit test replaces the other system with a stand-in, built from your idea of
+it. An integration test uses the real one. But calling it is not enough:
+
+```go
+ok(c.Webhooks.List(ctx, &sq.WebhooksListOptions{Project: proj})).must(t)   // it answered
+```
+
+Read back what you wrote, and check it:
+
+```go
+listed := ok(c.Webhooks.List(ctx, &sq.WebhooksListOptions{Project: proj})).must(t).Webhooks
+if len(listed) != 1 || listed[0].Key != key || !listed[0].HasSecret {
+	t.Errorf("webhooks of %s: want one, %s, with a secret; got %d: %+v", proj, key, len(listed), listed)
+}
+```
+
+The second version is proposed for the client in
+[sonarqube-go-client#15](https://github.com/muratcanozdemir/sonarqube-go-client/pull/15).
+It fails when either the secret's name or the project's is wrong. The
+experiment below runs the client as it was before.
 
 ## The experiment
 
@@ -18,16 +43,16 @@ both suites. Three of the bugs are of a special kind: the same wrong parameter
 name in the code **and** in its generated test, which is what a mistake in the
 documentation would produce.
 
-```sh
-{{#include ../lab/integration.sh}}
-```
-
 ```python
 {{#include ../lab/misread.py}}
 ```
 
 ```text
 {{#include ../lab/out/integration.txt}}
+```
+
+```sh
+{{#include ../lab/integration.sh}}
 ```
 
 ## Each sees what the other cannot
@@ -63,5 +88,6 @@ chapter.
 
 ## Change one thing
 
-In `integration/admin_test.go`, make `TestWebhooks` require that listing the
-project's webhooks returns the one it just created. Which row changes?
+Put the read-back from [the test](#the-test) into `TestWebhooks` in the
+experiment's clone and run it again. Which rows change, and which optional
+parameters are still unchecked?
