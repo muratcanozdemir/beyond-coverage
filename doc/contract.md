@@ -1,11 +1,29 @@
 # Contract: do both sides keep the agreement?
 
+A server answers "not found" with status 400 where the protocol says 404.
+Its tests of the service pass, with the line [covered](introduction.md). Every
+program that uses the status to tell "it isn't there" from "you asked wrongly"
+now does the wrong thing.
+
 **Question:** will a program that was written against the specification work
 with this one?
 
-A contract test checks what crosses the boundary between two programs: names,
-types, status codes, headers. Its value is in using the other side's idea of
-them, not your own.
+## The test
+
+Talk to the server the way its users do, with a client somebody else wrote.
+Here that is boto3, the AWS SDK:
+
+```python
+s3v = boto3.client("s3vectors", endpoint_url=url, ...)   # the real SDK, a local server
+
+with pytest.raises(ClientError) as e:
+    s3v.get_vector_bucket(vectorBucketName=name)          # after deleting it
+assert _code(e) == "NotFoundException"
+assert e.value.response["ResponseMetadata"]["HTTPStatusCode"] == 404
+```
+
+The server runs in a thread with a fake storage backend, so this costs seconds
+and needs no cloud account.
 
 ## The experiment
 
@@ -15,12 +33,12 @@ its service class directly. One file of tests starts the server and talks to it
 with boto3, the AWS SDK, which was written by Amazon against Amazon's service
 model.
 
-```sh
-{{#include ../lab/contract.sh}}
-```
-
 ```text
 {{#include ../lab/out/contract.txt}}
+```
+
+```sh
+{{#include ../lab/contract.sh}}
 ```
 
 ## The other side's reading
