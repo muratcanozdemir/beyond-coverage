@@ -1,0 +1,47 @@
+Before: about 2700 sockets opened in one run; TestDoErrors takes over a second
+After: under 100 sockets opened in one run; TestDoErrors takes under a second
+
+Lines in the test files the patch changes (added, removed):
+  sonarqube/api_harness_test.go    +8 -4
+  sonarqube/client_test.go         +15 -19
+  sonarqube/retry_test.go          +39 -53
+
+Faults written by hand: 43 compile, 6 do not and are left out
+  the old suite notices 15
+  the new suite notices 15
+  noticed before and not after: 0
+  passed the new suite:
+    no default rate limit
+    no default retries
+    3xx treated as success
+    empty body decoded
+    request reused across attempts
+    body not rewound on retry
+    response body leaked
+    path parameter not escaped
+    escaped slash decoded on wire
+    multi-value header collapsed
+    password-less basic auth dropped
+    basic auth beats token
+    empty form sends no content type
+    password leaks into error
+    500 retried
+    PATCH replayed
+    PUT never retried
+    backoff never grows
+    false booleans dropped
+    zero integers dropped
+    float precision lost
+    null keeps old ID
+    poll interval uncapped
+    poll never backs off
+    cancelled task waits for ever
+    registry exposed to mutation
+    release list exposed to mutation
+    edition case sensitive
+
+Errors swallowed in generated methods: 20 compile
+  the old suite notices 20
+  the new suite notices 20
+  noticed before and not after: 0
+

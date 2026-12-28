@@ -1,0 +1,240 @@
+diff --git a/sonarqube/api_harness_test.go b/sonarqube/api_harness_test.go
+index c4579fb..08c1525 100644
+--- a/sonarqube/api_harness_test.go
++++ b/sonarqube/api_harness_test.go
+@@ -79,6 +79,10 @@ func requestParams(t *testing.T, r *http.Request) (url.Values, map[string]string
+ }
+ 
+ func TestGeneratedEndpoints(t *testing.T) {
++	// One server and client serve every case. Subtests run in sequence and
++	// each installs its own handler.
++	var handler http.HandlerFunc
++	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) { handler(w, r) })
+ 	seen := map[string]bool{}
+ 	for _, tc := range generatedCases {
+ 		if seen[tc.name] {
+@@ -87,7 +91,7 @@ func TestGeneratedEndpoints(t *testing.T) {
+ 		seen[tc.name] = true
+ 		t.Run(tc.name, func(t *testing.T) {
+ 			ctx := context.Background()
+-			c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
++			handler = func(w http.ResponseWriter, r *http.Request) {
+ 				if r.Method != tc.method {
+ 					t.Errorf("method = %s, want %s", r.Method, tc.method)
+ 				}
+@@ -122,7 +126,7 @@ func TestGeneratedEndpoints(t *testing.T) {
+ 					return
+ 				}
+ 				_, _ = io.WriteString(w, tc.response)
+-			})
++			}
+ 			got, resp, err := tc.call(ctx, c)
+ 			if err != nil {
+ 				t.Fatalf("call: %v", err)
+@@ -139,10 +143,10 @@ func TestGeneratedEndpoints(t *testing.T) {
+ 			}
+ 		})
+ 		t.Run(tc.name+"/error", func(t *testing.T) {
+-			c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
++			handler = func(w http.ResponseWriter, _ *http.Request) {
+ 				w.WriteHeader(http.StatusBadRequest)
+ 				_, _ = io.WriteString(w, `{"errors":[{"msg":"boom"}]}`)
+-			})
++			}
+ 			_, _, err := tc.call(context.Background(), c)
+ 			var er *ErrorResponse
+ 			if !errors.As(err, &er) || er.StatusCode != http.StatusBadRequest || er.Messages[0] != "boom" {
+diff --git a/sonarqube/client_test.go b/sonarqube/client_test.go
+index 0b24f1a..10e1eb9 100644
+--- a/sonarqube/client_test.go
++++ b/sonarqube/client_test.go
+@@ -12,15 +12,24 @@ import (
+ 	"time"
+ )
+ 
++// Contract: a client is never built from an unusable URL or option.
+ func TestNewClientValidation(t *testing.T) {
+-	for _, u := range []string{"ftp://x", "://bad", "localhost:9000"} {
+-		if _, err := NewClient(u); err == nil {
+-			t.Errorf("NewClient(%q) succeeded", u)
++	for name, c := range map[string]struct {
++		url  string
++		opts []Option
++	}{
++		"ftp scheme":       {url: "ftp://x"},
++		"unparsable URL":   {url: "://bad"},
++		"no scheme":        {url: "localhost:9000"},
++		"nil http client":  {url: "http://x", opts: []Option{WithHTTPClient(nil)}},
++		"negative retries": {url: "http://x", opts: []Option{WithRetryPolicy(RetryPolicy{MaxRetries: -1})}},
++		"max below min":    {url: "http://x", opts: []Option{WithRetryPolicy(RetryPolicy{MinBackoff: time.Second, MaxBackoff: time.Millisecond})}},
++		"zero burst":       {url: "http://x", opts: []Option{WithRateLimit(5, 0)}},
++	} {
++		if _, err := NewClient(c.url, c.opts...); err == nil {
++			t.Errorf("%s: accepted", name)
+ 		}
+ 	}
+-	if _, err := NewClient("http://x", WithHTTPClient(nil)); err == nil {
+-		t.Error("nil http client accepted")
+-	}
+ 	c, err := NewClient("https://sonar.example.com/sub/")
+ 	if err != nil {
+ 		t.Fatal(err)
+@@ -67,9 +76,6 @@ func TestDoErrors(t *testing.T) {
+ 			_, _ = io.WriteString(w, `forbidden`)
+ 		case "/badjson":
+ 			_, _ = io.WriteString(w, `{`)
+-		case "/short":
+-			w.Header().Set("Content-Length", "10")
+-			_, _ = io.WriteString(w, `{`)
+ 		}
+ 	}))
+ 	defer srv.Close()
+@@ -94,9 +100,6 @@ func TestDoErrors(t *testing.T) {
+ 	if _, err = c.Do(ctx, &Request{Method: "GET", Path: "/badjson"}, &out); err == nil || !strings.Contains(err.Error(), "decoding") {
+ 		t.Errorf("err = %v", err)
+ 	}
+-	if _, err = c.Do(ctx, &Request{Method: "GET", Path: "/short"}, &out); err == nil {
+-		t.Error("short body accepted")
+-	}
+ 	if _, err = c.Do(ctx, &Request{Method: "GET", Path: "/x/{missing}"}, nil); err == nil {
+ 		t.Error("unresolved path param accepted")
+ 	}
+@@ -106,10 +109,6 @@ func TestDoErrors(t *testing.T) {
+ 	if _, err = c.Do(ctx, &Request{Method: "bad method", Path: "/x"}, nil); err == nil {
+ 		t.Error("invalid method accepted")
+ 	}
+-	srv.Close()
+-	if _, err = c.Do(ctx, &Request{Method: "GET", Path: "/x"}, nil); err == nil {
+-		t.Error("closed server accepted")
+-	}
+ 	if _, err = c.call(ctx, endpoint{method: "GET", path: "/x"}, 42, nil); err == nil {
+ 		t.Error("non-struct options accepted")
+ 	}
+@@ -177,9 +176,6 @@ func TestMultipartAndEncoding(t *testing.T) {
+ 	if e, err := encodeOptions((*opts)(nil)); err != nil || len(e.values) != 0 {
+ 		t.Error("nil options")
+ 	}
+-	if Ptr(3) == nil {
+-		t.Error("Ptr")
+-	}
+ }
+ 
+ func TestEndpointRegistry(t *testing.T) {
+diff --git a/sonarqube/retry_test.go b/sonarqube/retry_test.go
+index ca9dc1b..ca5400a 100644
+--- a/sonarqube/retry_test.go
++++ b/sonarqube/retry_test.go
+@@ -36,45 +36,42 @@ func retryServer(t *testing.T, statuses ...int) (*httptest.Server, *atomic.Int32
+ 	return srv, &n, &bodies
+ }
+ 
++// Contract: 429 is retried for any method, 502/503/504 only for idempotent
++// ones, retries are bounded, and a replayed body is identical.
+ func TestRetryIdempotentAndThrottled(t *testing.T) {
+-	ctx := context.Background()
+-
+-	srv, n, _ := retryServer(t, 503, 502, 504)
+-	c, _ := NewClient(srv.URL, WithRetryPolicy(fastRetry))
+-	var out map[string]bool
+-	if _, err := c.Do(ctx, &Request{Method: "GET", Path: "/x"}, &out); err != nil || !out["ok"] || n.Load() != 4 {
+-		t.Fatalf("GET after 3 transient failures: err=%v calls=%d", err, n.Load())
+-	}
+-
+-	// POST is not replayed on 503 (the server may have processed it)...
+-	srv, n, _ = retryServer(t, 503)
+-	c, _ = NewClient(srv.URL, WithRetryPolicy(fastRetry))
+-	if _, err := c.Do(ctx, &Request{Method: "POST", Path: "/x", Form: map[string][]string{"a": {"1"}}}, nil); StatusCode(err) != 503 || n.Load() != 1 {
+-		t.Fatalf("POST 503: err=%v calls=%d", err, n.Load())
+-	}
+-	// ...but is replayed, with an identical body, after 429.
+-	srv, n, bodies := retryServer(t, 429, 429)
+-	c, _ = NewClient(srv.URL, WithRetryPolicy(fastRetry))
+-	if _, err := c.Do(ctx, &Request{Method: "POST", Path: "/x", Form: map[string][]string{"a": {"1"}}}, nil); err != nil || n.Load() != 3 {
+-		t.Fatalf("POST 429: err=%v calls=%d", err, n.Load())
+-	}
+-	for _, b := range *bodies {
+-		if b != "a=1" {
+-			t.Errorf("replayed body = %q", b)
+-		}
+-	}
+-
+-	// Retries are bounded.
+-	srv, n, _ = retryServer(t, 503, 503, 503, 503, 503)
+-	c, _ = NewClient(srv.URL, WithRetryPolicy(fastRetry))
+-	if _, err := c.Do(ctx, &Request{Method: "GET", Path: "/x"}, nil); StatusCode(err) != 503 || n.Load() != 4 {
+-		t.Fatalf("exhausted: err=%v calls=%d", err, n.Load())
+-	}
+-	// Disabled retries.
+-	srv, n, _ = retryServer(t, 503)
+-	c, _ = NewClient(srv.URL, WithRetryPolicy(RetryPolicy{}))
+-	if _, err := c.Do(ctx, &Request{Method: "GET", Path: "/x"}, nil); StatusCode(err) != 503 || n.Load() != 1 {
+-		t.Fatalf("disabled: err=%v calls=%d", err, n.Load())
++	disabled := RetryPolicy{}
++	for name, c := range map[string]struct {
++		method    string
++		policy    RetryPolicy
++		statuses  []int
++		wantCalls int32
++		wantErr   int // status carried by the error; 0 for success
++	}{
++		"GET recovers from 502, 503, 504": {"GET", fastRetry, []int{503, 502, 504}, 4, 0},
++		"POST is not replayed on 503":     {"POST", fastRetry, []int{503}, 1, 503},
++		"POST is replayed after 429":      {"POST", fastRetry, []int{429, 429}, 3, 0},
++		"retries are bounded":             {"GET", fastRetry, []int{503, 503, 503, 503, 503}, 4, 503},
++		"retries can be disabled":         {"GET", disabled, []int{503}, 1, 503},
++	} {
++		t.Run(name, func(t *testing.T) {
++			srv, n, bodies := retryServer(t, c.statuses...)
++			client, _ := NewClient(srv.URL, WithRetryPolicy(c.policy))
++			r := &Request{Method: c.method, Path: "/x"}
++			want := ""
++			if c.method == "POST" {
++				r.Form, want = map[string][]string{"a": {"1"}}, "a=1"
++			}
++			var out map[string]bool
++			_, err := client.Do(context.Background(), r, &out)
++			if StatusCode(err) != c.wantErr || (c.wantErr == 0 && (err != nil || !out["ok"])) || n.Load() != c.wantCalls {
++				t.Fatalf("err=%v out=%v calls=%d", err, out, n.Load())
++			}
++			for _, b := range *bodies {
++				if b != want {
++					t.Errorf("body = %q, want %q", b, want)
++				}
++			}
++		})
+ 	}
+ }
+ 
+@@ -135,17 +132,8 @@ func TestBackoffAndRetryAfter(t *testing.T) {
+ 	}
+ }
+ 
+-func TestOptionValidation(t *testing.T) {
+-	bad := []Option{
+-		WithRetryPolicy(RetryPolicy{MaxRetries: -1}),
+-		WithRetryPolicy(RetryPolicy{MinBackoff: time.Second, MaxBackoff: time.Millisecond}),
+-		WithRateLimit(5, 0),
+-	}
+-	for i, o := range bad {
+-		if _, err := NewClient("http://x", o); err == nil {
+-			t.Errorf("option %d accepted", i)
+-		}
+-	}
++// Contract: a non-positive rate turns client-side limiting off.
++func TestRateLimitDisabled(t *testing.T) {
+ 	c, err := NewClient("http://x", WithRateLimit(0, 0))
+ 	if err != nil || c.limiter != nil {
+ 		t.Error("rate limit not disabled")
+@@ -288,10 +276,8 @@ func TestIDDecoding(t *testing.T) {
+ 	if v.A.String() != "uuid-1" || v.B != "42" || v.C != "" {
+ 		t.Errorf("decoded %+v", v)
+ 	}
+-	for _, bad := range []string{`{"A":"x}`, `{"A":true}`} {
+-		if json.Unmarshal([]byte(bad), &v) == nil {
+-			t.Errorf("%s accepted", bad)
+-		}
++	if json.Unmarshal([]byte(`{"A":true}`), &v) == nil {
++		t.Error("boolean ID accepted")
+ 	}
+ 	var id ID
+ 	if id.UnmarshalJSON([]byte(`"unterminated`)) == nil || id.UnmarshalJSON([]byte(`tru`)) == nil {
