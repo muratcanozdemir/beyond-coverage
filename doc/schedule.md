@@ -1,11 +1,26 @@
 # What to run when
 
+A project has 76 acceptance tests that each need a real server, run against
+several server versions. Running all of that on every change is slow, so it
+built a rule to run only the tests a change affects. Over its 19 commits so
+far, that rule never picked a subset: it was all of them or none.
+
 **Question:** which of all this runs on a pull request, and which waits?
 
-Every technique so far has a cost. Running all of them on every change means
-waiting for all of them on every change, and people stop waiting. A schedule
-decides what a change has to pass now, what it may fail later, and what a
-release may not ship without.
+## The test
+
+The rule is itself code that decides what gets checked, so it has to fail in the
+safe direction. A file it does not know about runs everything:
+
+```bash
+case "${sel:-ALL}" in
+  ALL) all=true ;;      # not in the map: every test
+  NONE) ;;
+  ...
+esac
+```
+
+Forgetting to list a new file then costs time, not coverage.
 
 ## The experiment
 
@@ -22,12 +37,12 @@ versions of it. They are run in tiers:
 A script picks the tests from a map of files to test names. This experiment asks
 the script what it would run.
 
-```sh
-{{#include ../lab/schedule.sh}}
-```
-
 ```text
 {{#include ../lab/out/schedule.txt}}
+```
+
+```sh
+{{#include ../lab/schedule.sh}}
 ```
 
 ## What makes a selection safe
