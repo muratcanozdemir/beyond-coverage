@@ -1,9 +1,45 @@
 # Concurrency: what if two things happen at once?
 
+Two goroutines push onto a stack at the same moment, and one value vanishes.
+Make `Push` store the new top without comparing it, and the single-goroutine
+tests pass ten times out of ten, with the line [covered](introduction.md).
+
 **Question:** does it still work when the steps of two operations interleave?
 
-Every technique so far ran one operation at a time. A concurrency bug needs two,
-in an order the test does not choose.
+## The test
+
+Run operations at once, record what each returned and when, and ask whether
+*some* one-at-a-time order explains it (linearizability):
+
+```go
+for w := range 3 {
+	wg.Go(func() {
+		h := s.Join()
+		defer h.Leave()
+		for i := range 4 {
+			// push or pop, recording the call, the answer and both times
+		}
+	})
+}
+wg.Wait()
+if bad, ok := lab.Check(seqModel(false), rec.ops); !ok {
+	t.Fatalf("round %d is not linearizable: %v", round, bad)
+}
+```
+
+Some promises are not about answers. A lock-free queue says a stalled goroutine
+never stops the others. To test that, stall one on purpose, halfway, and require
+the next to finish:
+
+```go
+q.tail.Load().next.Store(&queueNode[int]{value: 1})   // half an enqueue, no more
+go func() { got <- use(q.Join()) }()
+select {
+case <-got:
+case <-time.After(5 * time.Second):
+	t.Fatal("blocked behind a stalled enqueuer")
+}
+```
 
 ## The experiment
 
@@ -16,12 +52,12 @@ The script plants bugs and runs three sets of tests ten times each: the
 single-goroutine tests, all tests, and all tests built with Go's race detector.
 Each number is how many of the ten runs failed.
 
-```sh
-{{#include ../lab/concurrency.sh}}
-```
-
 ```text
 {{#include ../lab/out/concurrency.txt}}
+```
+
+```sh
+{{#include ../lab/concurrency.sh}}
 ```
 
 ## One goroutine sees nothing
@@ -46,8 +82,8 @@ The change makes no difference to behaviour. It is an equivalent mutant, as in
 **Not helping a slow enqueuer** is a real loss. Every answer stays correct, so
 linearizability holds. What is gone is the promise that one stalled goroutine
 never stops the others: now they spin until it moves. A test of results cannot
-see that. It would take a test that stops a goroutine between its two steps and
-requires another to finish.
+see that. The stalled-enqueue test above does, and was added to data_structures
+after this run.
 
 ## What it cost
 
