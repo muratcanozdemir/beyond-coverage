@@ -1,9 +1,31 @@
 # Coverage: did we run it?
 
+Take a library with 99% branch coverage. Delete all 463 `assert` statements
+from its tests, so that they call everything and check nothing. All 436 tests
+still pass, and the coverage report does not change by a line.
+
+A suite that checks everything and one that checks nothing get the same score.
+
 **Question:** which parts of the program did the tests execute?
 
-Coverage records the lines that ran. With branch coverage it also records which
-ways each decision went.
+## The test
+
+Coverage counts both of these the same. Only one of them is a test:
+
+```python
+semantic_embed(frame, model="embedder", ...)     # runs the line
+
+semantic_embed(frame, model="embedder", ...)     # runs the line, and
+assert sent_model == "embedder"                  # says what it must have done
+```
+
+So coverage is worth asking one thing: what has *no* test been through? The way
+to check what your own number is worth is to take the judgement out and see
+whether it moves:
+
+```python
+{{#include ../lab/strip_asserts.py}}
+```
 
 ## The experiment
 
@@ -13,12 +35,12 @@ requires 99% branch coverage. The script runs its tests, then removes every
 `assert` statement from them and runs them again. A removed assertion leaves its
 expression behind, so the library is called exactly as before.
 
-```sh
-{{#include ../lab/coverage.sh}}
-```
-
 ```text
 {{#include ../lab/out/coverage.txt}}
+```
+
+```sh
+{{#include ../lab/coverage.sh}}
 ```
 
 The two reports are the same. 463 assertions went, and neither the coverage nor
