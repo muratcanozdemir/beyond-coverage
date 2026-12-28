@@ -1,0 +1,8 @@
+what the tests did not see                           tests   line run
+lattice: the model the caller asked for is dropped   passes  yes
+shiftline: events at one instant are not sorted      passes  yes
+s3-vectors: not found is answered with status 400    passes  yes
+sonarqube client: the webhook secret is not sent     passes  yes
+nf-doctor: a short accounting line crashes it        passes  yes
+lockfree stack: two pushes can lose one              passes  yes
+gated: a .tar.xz package is never looked at          passes  yes
