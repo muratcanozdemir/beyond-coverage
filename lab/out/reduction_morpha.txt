@@ -1,0 +1,9 @@
+Lines changed in the tests (added, removed):
+  10 files  +24 -155
+
+Held back: 1500 planted faults
+  the old suite notices 1315
+  noticed before and not after: 0
+Behind the removed tests: 1074 planted faults
+  the old suite notices 795
+  noticed before and not after: 0

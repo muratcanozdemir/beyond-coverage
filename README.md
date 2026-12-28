@@ -2,6 +2,8 @@
 
 What passing tests have not shown: a book of experiments on real projects.
 
+**Read the book:** <https://muratcanozdemir.github.io/beyond-coverage/>
+
 Each chapter takes one testing technique, runs it on a project at a fixed commit,
 and shows what it printed and what it still missed.
 
