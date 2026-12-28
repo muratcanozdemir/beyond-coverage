@@ -1,13 +1,26 @@
-A file appears in the pip cache:
-  requests-2.32.0-py3-none-any.whl     scanned
-  requests-2.32.0.tar.gz               scanned
-  requests-2.32.0.zip                  ALLOWED UNSCANNED
-  requests-2.32.0.tar.bz2              NOT SEEN
-  requests-2.32.0.tar.xz               NOT SEEN
-  requests.tar.gz                      ALLOWED UNSCANNED
-  .requests-2.32.0-py3-none-any.whl    NOT SEEN
+Before any fix:
+  .zip       allowed without a scan: no package name
+  .tar       allowed without a scan: no package name
+  .tgz       allowed without a scan: no package name
+  .tar.bz2   never looked at
+  .tbz       never looked at
+  .tar.xz    never looked at
+  .txz       never looked at
+  .tlz       never looked at
+  .tar.lz    never looked at
+  .tar.lzma  never looked at
 
-Where the daemon allows a package without asking its policy:
+After a fix that added the formats its author remembered:
+  .tbz       never looked at
+  .txz       never looked at
+  .tlz       never looked at
+  .tar.lz    never looked at
+  .tar.lzma  never looked at
+
+After taking the list from pip:
+  every format is looked at and named
+
+Where the daemon still allows a package without asking its policy:
   "verdict still unavailable after wait, allowing"
   "unresolvable artifact, allowing"
   "scan failed, failing open"
