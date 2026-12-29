@@ -1,0 +1,25 @@
+new test                     the tool says      old tests see the fault
+WheelNameAndVersion          no evidence found  yes
+WheelNameIsLowercased        no evidence found  yes
+WheelUnderscoreBecomesDash   no evidence found  yes
+SdistWithDashedName          no evidence found  no
+SdistDotBecomesDash          no evidence found  yes
+GoZip                        no evidence found  yes
+GoModFile                    no evidence found  yes
+GoUppercaseEscape            no evidence found  yes
+MavenCoordinates             no evidence found  yes
+MavenPlainRepositoryDir      adds evidence      no
+CargoDashedCrate             no evidence found  no
+NpmTarball                   adds evidence      no
+NpmContentAddressed          adds evidence      no
+UnknownEcosystem             not judged         no
+GoInfoIsIgnored              no evidence found  yes
+GoZipOutsideVersionDir       adds evidence      no
+MavenPomIsIgnored            adds evidence      no
+CargoWithoutVersion          no evidence found  no
+
+flagged 'no evidence found', and the old tests see the fault too: 9
+flagged, but only the new test sees the fault: 3
+'adds evidence', and only the new test sees the fault: 5
+'adds evidence', but the old tests see the fault: 0
+not judged: 1

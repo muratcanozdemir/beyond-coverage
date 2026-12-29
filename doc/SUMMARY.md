@@ -7,6 +7,7 @@
 - [Coverage: did we run it?](coverage.md)
 - [Mutation: would we notice a defect?](mutation.md)
 - [Reduction: what can you delete?](reduction.md)
+- [Evidence: what did the new test add?](evidence.md)
 
 # Decide what "correct" means
 
