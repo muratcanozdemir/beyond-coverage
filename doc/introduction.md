@@ -21,7 +21,8 @@ inputs, other judges, other places. Coverage tells you what you have not tried
 at all. It cannot tell you that what you tried was enough.
 
 More tests are not always better tests, so [one chapter](reduction.md) asks
-what can be deleted without the suite noticing less.
+what can be deleted without the suite noticing less, and [another](evidence.md)
+what a new test added.
 
 The table comes from
 [`lab/covered.sh`](https://github.com/muratcanozdemir/beyond-coverage/blob/main/lab/covered.sh).
