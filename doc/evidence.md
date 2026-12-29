@@ -2,8 +2,8 @@
 
 A language model was asked for tests of the code in
 [gated](https://github.com/muratcanozdemir/gated) that reads a package's name
-and version from a file path. It wrote 18. All passed, all read well, and most
-would have noticed nothing that the tests already there did not.
+and version from a file path. It wrote 18, and all passed. For many of them,
+the fault they are named for was one the tests already there would have caught.
 
 **Question:** does a new test catch a fault that the old ones miss?
 
