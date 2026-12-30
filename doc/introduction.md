@@ -43,4 +43,6 @@ depending on the chapter [`uv`](https://docs.astral.sh/uv/), Go or Docker:
 lab/coverage.sh
 ```
 
-The projects are the author's own. That makes their gaps fair to publish.
+The projects are the author's own, which makes their gaps fair to publish. The
+exception is [the last chapter](one-change.md): it uses someone else's library,
+and only bugs that have already been fixed there.
