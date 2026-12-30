@@ -30,6 +30,7 @@
 # Put it together
 
 - [What to run when](schedule.md)
+- [One change, every technique](one-change.md)
 
 ---
 

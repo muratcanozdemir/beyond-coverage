@@ -1,0 +1,46 @@
+bug      own tests  lines not run  properties  metamorphic  differential  fuzzing  survivors
+16f5587  passed     0              -           -            -             -        0 + 0 of 19
+9b97201  passed     0              -           caught       -             -        7 + 1 of 59
+e7f0351  passed     0              -           -            -             -        4 + 2 of 14
+0a85b41  passed     0              -           -            -             -        0 + 1 of 23
+d8e08df  passed     0              -           -            -             -        0 + 0 of 4
+4d7875f  passed     0              -           -            -             caught   0 + 6 of 49
+189a76d  passed     0              -           -            -             -        no mutant
+cf2cdf0  passed     0              -           -            -             -        2 + 0 of 19
+08bb047  passed     0              -           -            -             -        3 + 0 of 12
+2d873eb  passed     0              -           -            -             -        0 + 1 of 16
+survivors: on lines the fix changed + elsewhere, of the mutants made
+
+Tests that fail before a fix and pass after it:
+  9b97201  metamorphic   test_and_is_conjunction
+  4d7875f  fuzzing       test_deeply_nested_marker[balanced]
+  4d7875f  fuzzing       test_deeply_nested_marker[unbalanced]
+
+test_specifier_matches_reference_near_the_boundary, 16f5587:
+  before the fix, fails on ('>0!0-0', '0.post1+x')
+  after  the fix, fails on ('>0!0a', '0.post1')
+
+Survivors on changed lines, 08bb047:
+  - user_pass, netloc_no_user_pass = netloc.split("@", 1)
+  + user_pass, netloc_no_user_pass = netloc.split("@", )
+  - user_pass, netloc_no_user_pass = netloc.split("@", 1)
+  + user_pass, netloc_no_user_pass = netloc.rsplit("@", 1)
+  - user_pass, netloc_no_user_pass = netloc.split("@", 1)
+  + user_pass, netloc_no_user_pass = netloc.split("@", 2)
+
+Survivors on changed lines, cf2cdf0:
+  - return False
+  + return True
+  - return False
+  + return True
+
+The written tests on the code of 914ad35:
+  properties    39 passed, 0 failed
+  metamorphic   36 passed, 1 failed
+    test_wheel_filename_tags_match_parse_tag
+  differential  21 passed, 0 failed
+  fuzzing       100 passed, 4 failed
+    test_huge_numbers_in_specifier_and_requirement
+    test_huge_numeric_version_is_parsed_or_refused_as_invalid[epoch-release]
+    test_huge_numeric_version_is_parsed_or_refused_as_invalid[post]
+    test_huge_numeric_version_is_parsed_or_refused_as_invalid[release]
